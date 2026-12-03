@@ -25,9 +25,23 @@ h1,h2,h3{color:#0e2d3c}
 .gc-hero{background:linear-gradient(105deg,#0e2d3c,#115462);color:#fff;padding:1.5rem 1.8rem;border-radius:16px;margin:0 0 1rem}
 .gc-hero h1{color:#fff;font-size:1.65rem;margin:0 0 .3rem;font-weight:800}
 .gc-hero p{margin:0;color:#cfe9e7;font-size:.95rem}
-.gc-note{padding:.75rem 1rem;border-left:4px solid #087f85;background:#eaf4f3;border-radius:4px;margin-bottom:.8rem}
-[data-testid="stMetricValue"]{font-size:1.55rem;color:#123846!important}
-[data-testid="stMetricLabel"],[data-testid="stMetricLabel"] *{color:#365561!important}
+[data-testid="stMetric"] {
+    background-color: #153E4A !important;
+    border: 1px solid #287482 !important;
+    border-radius: 12px !important;
+    padding: 16px !important;
+}
+
+[data-testid="stMetricValue"],
+[data-testid="stMetricValue"] * {
+    color: #FFFFFF !important;
+    font-size: 1.55rem !important;
+}
+
+[data-testid="stMetricLabel"],
+[data-testid="stMetricLabel"] * {
+    color: #C5E8E8 !important;
+}
 [data-testid="stMetricValue"]{font-size:1.55rem}
 </style>''',unsafe_allow_html=True)
 
