@@ -12,37 +12,24 @@ import plotly.graph_objects as go
 
 from core import cargar_demo, costos, validacion, fiscalizar_parametros, SCENARIOS, comprobacion_ensa, huella
 from ml_engine import ejecutar as ejecutar_ia
-from reports import pdf_report
+from reports import pdf_report, pdf_comparacion_factura
+from invoice_compare import comparar_factura, parsear_texto_factura, texto_pdf_nativo
 
 ROOT=Path(__file__).parent
 st.set_page_config(page_title='Sistema Inteligente | Gran Cliente',page_icon='⚡',layout='wide',initial_sidebar_state='expanded')
 st.markdown('''<style>
 .block-container{padding-top:1.8rem;padding-bottom:2.6rem;max-width:1500px}
-[data-testid="stSidebar"] {background:#0e2d3c}
-[data-testid="stSidebar"] * {color:#eaf8f6!important}
+[data-testid="stSidebar"]{background:#0e2d3c}
+[data-testid="stSidebar"] *{color:#eaf8f6!important}
 [data-testid="stSidebar"] [data-testid="stRadio"] label{padding:.24rem 0}
-h1,h2,h3{color:#0e2d3c}
+h1,h2,h3{color:inherit}
 .gc-hero{background:linear-gradient(105deg,#0e2d3c,#115462);color:#fff;padding:1.5rem 1.8rem;border-radius:16px;margin:0 0 1rem}
 .gc-hero h1{color:#fff;font-size:1.65rem;margin:0 0 .3rem;font-weight:800}
 .gc-hero p{margin:0;color:#cfe9e7;font-size:.95rem}
-[data-testid="stMetric"] {
-    background-color: #153E4A !important;
-    border: 1px solid #287482 !important;
-    border-radius: 12px !important;
-    padding: 16px !important;
-}
-
-[data-testid="stMetricValue"],
-[data-testid="stMetricValue"] * {
-    color: #FFFFFF !important;
-    font-size: 1.55rem !important;
-}
-
-[data-testid="stMetricLabel"],
-[data-testid="stMetricLabel"] * {
-    color: #C5E8E8 !important;
-}
-[data-testid="stMetricValue"]{font-size:1.55rem}
+.gc-note{padding:.75rem 1rem;border-left:4px solid #087f85;background:#153e4a;color:#eaf8f6;border-radius:4px;margin-bottom:.8rem}
+[data-testid="stMetric"]{background-color:#153E4A!important;border:1px solid #287482!important;border-radius:12px!important;padding:16px!important}
+[data-testid="stMetricValue"],[data-testid="stMetricValue"] *{color:#FFFFFF!important;font-size:1.55rem!important}
+[data-testid="stMetricLabel"],[data-testid="stMetricLabel"] *{color:#C5E8E8!important}
 </style>''',unsafe_allow_html=True)
 
 CASE=cargar_demo(ROOT/'data'/'caso_demostracion.json')
@@ -66,6 +53,7 @@ with st.sidebar:
         st.session_state.historial=cargar_demo(ROOT/'data'/'caso_demostracion.json')['historial']
         st.session_state.parametros=cargar_demo(ROOT/'data'/'caso_demostracion.json')['parametros']
         st.session_state.escenario='Base';st.session_state.ia=None
+        st.session_state.pop('factura_confirmada',None)
         st.rerun()
 
 st.markdown(f'<div class="gc-hero"><h1>{seccion}</h1><p>Sistema Inteligente de Análisis de Gran Cliente · Panamá · Simulación académica</p></div>',unsafe_allow_html=True)
@@ -200,21 +188,140 @@ elif seccion=='Comparación de Costos':
         a=calc['anual'];grafica_costos(calc)
         c1,c2=st.columns(2)
         with c1:
-            d=pd.DataFrame(calc['mensual'][-12:]);fig=px.line(d,x='mes',y=['regulado','gc','auto'],title='Costo mensual por alternativa',labels={'value':'B/.','variable':'Alternativa'},color_discrete_sequence=PLOT)
+            d=pd.DataFrame(calc['mensual'][-12:]).rename(columns={
+                'regulado':'Cliente regulado','gc':'Gran Cliente','auto':'Autogeneración'})
+            fig=px.line(d,x='mes',y=['Cliente regulado','Gran Cliente','Autogeneración'],
+                        title='Costo mensual por alternativa',
+                        labels={'value':'Costo mensual (B/.)','variable':'Alternativa','mes':'Mes'},
+                        color_discrete_sequence=PLOT)
             grafico(fig)
         with c2:
             d=pd.DataFrame(calc['mensual'][-12:]);d['diferencia_acumulada']=d['diferencia'].cumsum()
-            fig=px.area(d,x='mes',y='diferencia_acumulada',title='Diferencia acumulada (B/.)',color_discrete_sequence=[PLOT[1]])
+            fig=px.area(d,x='mes',y='diferencia_acumulada',title='Diferencia acumulada (B/.)',
+                        labels={'mes':'Mes','diferencia_acumulada':'Diferencia acumulada (B/.)'},
+                        color_discrete_sequence=[PLOT[1]])
             grafico(fig)
         st.subheader('Sensibilidad al precio contractual')
         puntos=[]
         for mult in [.8,.9,1,1.1,1.2,1.3,1.4,1.5]:
             nuevo={**p,'gc_energia':p['gc_energia']*mult}
             cv=costos(hist,nuevo,scenario)
-            puntos.append({'Precio GC ×':mult,'Diferencia (B/.)':cv['diferencia']})
-        grafico(px.line(pd.DataFrame(puntos),x='Precio GC ×',y='Diferencia (B/.)',markers=True,title='Sensibilidad · energía del contrato'))
+            puntos.append({'Multiplicador del precio GC (×)':mult,'Diferencia estimada (B/.)':cv['diferencia']})
+        grafico(px.line(pd.DataFrame(puntos),x='Multiplicador del precio GC (×)',
+                        y='Diferencia estimada (B/.)',markers=True,
+                        title='Sensibilidad al precio contractual · escenario académico'))
         st.caption('Las sensibilidades solo exploran premisas académicas; no representan ofertas de mercado.')
         st.download_button('Descargar costos mensuales CSV',pd.DataFrame(calc['mensual']).to_csv(index=False).encode('utf-8-sig'),'costos_mensuales.csv','text/csv')
+
+        # Comparación por factura: misma pestaña, sin añadir un séptimo módulo.
+        st.divider()
+        st.subheader('Comparador de Facturas · antes y después')
+        st.markdown('Carga una **factura regulada** y compara el monto del período con un **costo GC simulado** usando consumo, demanda y el precio de energía indicado. Este comparador es mensual e **independiente del selector de escenarios anuales**. No genera una factura comercial ni un ahorro validado.')
+        st.warning('La aplicación es pública. Para la exposición usa el PDF FICTICIO de ejemplo. No cargues facturas reales con nombres, cuentas, direcciones, códigos o datos personales sin anonimizar y autorización.')
+        factura_demo=ROOT/'data'/'Factura_Ficticia_2025-08.pdf'
+        if factura_demo.exists():
+            st.download_button('📄 Descargar factura ficticia para demostrar', factura_demo.read_bytes(),
+                               file_name='Factura_Ficticia_2025-08.pdf',mime='application/pdf')
+        factura_archivo=st.file_uploader('Subir factura: PDF digital o imagen PNG/JPG',
+                                         type=['pdf','png','jpg','jpeg'],key='factura_pdf_carga',
+                                         help='PDF digital: intentamos detectar campos. PDF escaneado o foto: revisar e introducir manualmente. Máximo 8 MB.')
+        if factura_archivo is not None:
+            extension=Path(factura_archivo.name).suffix.lower()
+            b=factura_archivo.getvalue()
+            if len(b)>8*1024*1024:
+                st.error('La factura supera 8 MB. Utiliza una copia de menor tamaño.')
+            elif extension=='.pdf':
+                if st.button('Leer PDF y sugerir datos',key='leer_factura_pdf'):
+                    try:
+                        sugerencia=parsear_texto_factura(texto_pdf_nativo(b))
+                        campos={'factura_mes':'mes','factura_energia':'consumo_kwh',
+                                'factura_demanda':'demanda_kw','factura_total':'total_actual'}
+                        reconocidos=[]
+                        for widget,clave in campos.items():
+                            if sugerencia.get(clave) is not None:
+                                st.session_state[widget]=sugerencia[clave]
+                                reconocidos.append(clave)
+                        st.session_state.pop('factura_confirmada',None)
+                        st.session_state['factura_lectura_info']=(
+                            'Campos sugeridos: '+(', '.join(reconocidos) if reconocidos else 'ninguno')+
+                            '. Confirma los datos con la factura antes de comparar.')
+                        st.rerun()
+                    except ValueError as exc:st.error(str(exc))
+            else:
+                st.image(b,caption='Imagen de factura: comprueba los importes e introdúcelos manualmente.',width=480)
+                st.info('Las fotografías no se interpretan automáticamente en esta versión. Usa los datos impresos para completar el formulario.')
+        if st.session_state.get('factura_lectura_info'):
+            st.info(st.session_state['factura_lectura_info'])
+        if st.button('Usar ejemplo ficticio (agosto de 2025)',key='factura_poner_demo'):
+            st.session_state.update({'factura_mes':'2025-08','factura_energia':240000.0,
+                                     'factura_demanda':362.0,'factura_total':38993.32,
+                                     'factura_precio_gc':float(p['gc_energia']), 'factura_otros_gc':0.0})
+            st.session_state.pop('factura_confirmada',None)
+            st.session_state['factura_lectura_info']='Ejemplo completamente ficticio; importes de referencia del motor académico.'
+            st.rerun()
+        st.markdown('#### Revisar los datos antes de calcular')
+        with st.form('form_comparador_factura'):
+            c1,c2=st.columns(2)
+            with c1:
+                st.text_input('Período facturado (AAAA-MM)',value='2025-08',key='factura_mes')
+                st.number_input('Consumo facturado (kWh)',min_value=0.0,value=0.0,step=1000.0,
+                                format='%.2f',key='factura_energia')
+                st.number_input('Demanda máxima de la factura (kW)',min_value=0.0,value=0.0,
+                                step=1.0,format='%.2f',key='factura_demanda')
+            with c2:
+                st.number_input('Monto TOTAL de la factura anterior (B/.)',min_value=0.0,value=0.0,
+                                step=10.0,format='%.2f',key='factura_total')
+                st.number_input('Precio ofertado GC (B/./kWh) · HIPOTÉTICO',min_value=0.00001,
+                                value=float(p['gc_energia']),step=.001,format='%.5f',key='factura_precio_gc')
+                st.number_input('Otros cargos GC documentados añadidos (B/.)',min_value=0.0,
+                                value=0.0,step=10.0,format='%.2f',key='factura_otros_gc',
+                                help='Agregar solo si están identificados. Cero NO significa que todos los demás cargos no apliquen.')
+            hacer=st.form_submit_button('⚡ Comparar la factura',type='primary')
+        if hacer:
+            datos={'mes':st.session_state['factura_mes'],
+                   'consumo_kwh':st.session_state['factura_energia'],
+                   'demanda_kw':st.session_state['factura_demanda'],
+                   'total_actual':st.session_state['factura_total'],
+                   'precio_gc':st.session_state['factura_precio_gc'],
+                   'otros_gc':st.session_state['factura_otros_gc']}
+            try:
+                comparar_factura(datos,p) # Validar antes de persistir la entrada en sesión.
+                st.session_state['factura_confirmada']=datos
+            except ValueError as exc:
+                st.session_state.pop('factura_confirmada',None)
+                st.error('No se pudo comparar: '+str(exc))
+        if st.session_state.get('factura_confirmada'):
+            try:
+                comparacion=comparar_factura(st.session_state['factura_confirmada'],p)
+                st.error('SIMULACIÓN NO FACTURABLE: no se ha acreditado contrato GC, todos los cargos aplicables ni habilitación. No interpretar la diferencia como ahorro real.')
+                x,y,z=st.columns(3)
+                x.metric('Factura regulada anterior (ingresada)',moneda(comparacion['total_actual']))
+                y.metric('Gran Cliente · costo hipotético',moneda(comparacion['gc_simulado']))
+                z.metric('Diferencia indicativa',moneda(comparacion['diferencia_indicativa']),
+                         f"{comparacion['porcentaje_indicativo']:.2%} indicativo",delta_color='off')
+                df_fact=pd.DataFrame({'Alternativa':['Factura anterior','GC hipotético'],
+                                      'Monto (B/.)':[comparacion['total_actual'],comparacion['gc_simulado']]})
+                fig_fact=px.bar(df_fact,x='Alternativa',y='Monto (B/.)',color='Alternativa',
+                                text='Monto (B/.)',color_discrete_sequence=[PLOT[0],PLOT[1]],
+                                title='Factura anterior frente a costo mensual GC simulado')
+                fig_fact.update_traces(texttemplate='%{text:,.2f}',textposition='outside')
+                fig_fact.update_layout(showlegend=False)
+                grafico(fig_fact)
+                st.caption(f"Período {comparacion['mes']} · consumo {comparacion['consumo_kwh']:,.0f} kWh · demanda {comparacion['demanda_kw']:,.0f} kW · factor de carga {comparacion['factor_carga']:.1%}")
+                st.markdown('#### Desglose del costo GC simulado')
+                st.dataframe(pd.DataFrame([{'Concepto':k,'Costo estimado (B/.)':round(v,2)}
+                                           for k,v in comparacion['componentes_gc'].items()]),
+                             hide_index=True,use_container_width=True)
+                delta_modelo=abs(comparacion['desviacion_regulado'])
+                if delta_modelo>max(1.0,comparacion['total_actual']*.02):
+                    st.warning(f"La factura ingresada difiere B/. {delta_modelo:,.2f} del modelo regulado académico. Puede tener ajustes, impuestos, descuentos u otra estructura tarifaria; no son directamente equivalentes.")
+                st.caption('El valor 0 en otros cargos NO demuestra que estén exentos. ENSA/ETESA, zona, impuestos, CVC, potencia, duplicidades y vigencia requieren respaldo. Los conceptos de esta simulación NO usan automáticamente las tarifas ENSA documentales.')
+                st.download_button('📄 Descargar comparación de factura en PDF',
+                                   pdf_comparacion_factura(p,comparacion),
+                                   file_name='Comparacion_Factura_Gran_Cliente_NO_FACTURABLE.pdf',
+                                   mime='application/pdf',type='primary',key='descargar_factura_simulada')
+            except ValueError as exc:
+                st.error('Datos de factura inválidos: '+str(exc))
 
 elif seccion=='IA y Pronósticos':
     st.markdown('Ejecuta los modelos desde esta misma página. Random Forest e Isolation Forest no necesitan Thonny ni archivo Excel.')
@@ -236,7 +343,10 @@ elif seccion=='IA y Pronósticos':
             tabla=pd.DataFrame({'mes':ia['futuro_meses'],'Estacional':ia['proyecciones']['Estacional'],
                                 'Media móvil':ia['proyecciones']['Media móvil 3 meses'],
                                 'Random Forest':ia['proyecciones']['Random Forest (experimental)']})
-            grafico(px.line(tabla, x='mes', y=['Estacional','Media móvil','Random Forest'], markers=True, title='Proyecciones retrospectivas según método', labels={'value':'Consumo estimado (kWh)','mes':'Mes','variable':'Modelo predictivo'}))
+            grafico(px.line(tabla,x='mes',y=['Estacional','Media móvil','Random Forest'],
+                            markers=True,title='Proyecciones retrospectivas según método',
+                            labels={'value':'Consumo estimado (kWh)','mes':'Mes',
+                                    'variable':'Modelo predictivo'}))
             st.markdown('**Alertas de Isolation Forest:** '+str(len(ia['anomalias'])))
             st.dataframe(pd.DataFrame(ia['anomalias']),hide_index=True,use_container_width=True)
             st.download_button('Descargar pronósticos CSV',tabla.to_csv(index=False).encode('utf-8-sig'),'pronosticos.csv','text/csv',disabled=not ia_actual)
