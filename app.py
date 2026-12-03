@@ -236,7 +236,20 @@ elif seccion=='IA y Pronósticos':
             tabla=pd.DataFrame({'mes':ia['futuro_meses'],'Estacional':ia['proyecciones']['Estacional'],
                                 'Media móvil':ia['proyecciones']['Media móvil 3 meses'],
                                 'Random Forest':ia['proyecciones']['Random Forest (experimental)']})
-            grafico(px.line(tabla,x='mes',y=['Estacional','Media móvil','Random Forest'],markers=True,title='Proyecciones retrospectivas según método'))
+            
+grafico(px.line(
+    tabla,
+    x='mes',
+    y=['Estacional', 'Media móvil', 'Random Forest'],
+    markers=True,
+    title='Proyecciones retrospectivas según método',
+    labels={
+        'value': 'Consumo estimado (kWh)',
+        'mes': 'Mes',
+        'variable': 'Modelo predictivo'
+    }
+))
+
             st.markdown('**Alertas de Isolation Forest:** '+str(len(ia['anomalias'])))
             st.dataframe(pd.DataFrame(ia['anomalias']),hide_index=True,use_container_width=True)
             st.download_button('Descargar pronósticos CSV',tabla.to_csv(index=False).encode('utf-8-sig'),'pronosticos.csv','text/csv',disabled=not ia_actual)
