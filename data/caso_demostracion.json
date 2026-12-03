@@ -1,0 +1,171 @@
+{
+  "historial": [
+    {
+      "mes": "2024-01",
+      "consumo_kwh": 200000,
+      "demanda_kw": 332,
+      "dias": 31
+    },
+    {
+      "mes": "2024-02",
+      "consumo_kwh": 170000,
+      "demanda_kw": 345,
+      "dias": 29
+    },
+    {
+      "mes": "2024-03",
+      "consumo_kwh": 200000,
+      "demanda_kw": 348,
+      "dias": 31
+    },
+    {
+      "mes": "2024-04",
+      "consumo_kwh": 190000,
+      "demanda_kw": 353,
+      "dias": 30
+    },
+    {
+      "mes": "2024-05",
+      "consumo_kwh": 170000,
+      "demanda_kw": 301,
+      "dias": 31
+    },
+    {
+      "mes": "2024-06",
+      "consumo_kwh": 180000,
+      "demanda_kw": 316,
+      "dias": 30
+    },
+    {
+      "mes": "2024-07",
+      "consumo_kwh": 190000,
+      "demanda_kw": 326,
+      "dias": 31
+    },
+    {
+      "mes": "2024-08",
+      "consumo_kwh": 170000,
+      "demanda_kw": 330,
+      "dias": 31
+    },
+    {
+      "mes": "2024-09",
+      "consumo_kwh": 200000,
+      "demanda_kw": 363,
+      "dias": 30
+    },
+    {
+      "mes": "2024-10",
+      "consumo_kwh": 170000,
+      "demanda_kw": 297,
+      "dias": 31
+    },
+    {
+      "mes": "2024-11",
+      "consumo_kwh": 180000,
+      "demanda_kw": 331,
+      "dias": 30
+    },
+    {
+      "mes": "2024-12",
+      "consumo_kwh": 180000,
+      "demanda_kw": 343,
+      "dias": 31
+    },
+    {
+      "mes": "2025-01",
+      "consumo_kwh": 180000,
+      "demanda_kw": 339,
+      "dias": 31
+    },
+    {
+      "mes": "2025-02",
+      "consumo_kwh": 170000,
+      "demanda_kw": 336,
+      "dias": 28
+    },
+    {
+      "mes": "2025-03",
+      "consumo_kwh": 200000,
+      "demanda_kw": 355,
+      "dias": 31
+    },
+    {
+      "mes": "2025-04",
+      "consumo_kwh": 200000,
+      "demanda_kw": 370,
+      "dias": 30
+    },
+    {
+      "mes": "2025-05",
+      "consumo_kwh": 190000,
+      "demanda_kw": 327,
+      "dias": 31
+    },
+    {
+      "mes": "2025-06",
+      "consumo_kwh": 180000,
+      "demanda_kw": 332,
+      "dias": 30
+    },
+    {
+      "mes": "2025-07",
+      "consumo_kwh": 190000,
+      "demanda_kw": 335,
+      "dias": 31
+    },
+    {
+      "mes": "2025-08",
+      "consumo_kwh": 240000,
+      "demanda_kw": 362,
+      "dias": 31
+    },
+    {
+      "mes": "2025-09",
+      "consumo_kwh": 200000,
+      "demanda_kw": 369,
+      "dias": 30
+    },
+    {
+      "mes": "2025-10",
+      "consumo_kwh": 190000,
+      "demanda_kw": 328,
+      "dias": 31
+    },
+    {
+      "mes": "2025-11",
+      "consumo_kwh": 170000,
+      "demanda_kw": 334,
+      "dias": 30
+    },
+    {
+      "mes": "2025-12",
+      "consumo_kwh": 190000,
+      "demanda_kw": 350,
+      "dias": 31
+    }
+  ],
+  "parametros": {
+    "cliente": "Industria Istmeña S.A.",
+    "distribuidora": "ENSA",
+    "umbral_kw": 100,
+    "reg_fijo": 14.32,
+    "reg_energia": 0.133,
+    "reg_demanda": 19.5,
+    "reg_cvc": 0,
+    "gc_fijo": 13,
+    "gc_energia": 0.086,
+    "gc_distribucion": 12,
+    "gc_potencia": 8,
+    "gc_mercado": 0.004,
+    "gc_transmision": 0.003,
+    "gc_estampilla": 17,
+    "gc_soi": 0.25,
+    "auto_variable": 0.12,
+    "auto_mantenimiento": 0.018,
+    "auto_fijo": 1500,
+    "auto_respaldo": 9,
+    "auto_inversion": 650000,
+    "auto_vida": 15
+  }
+}
