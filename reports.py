@@ -122,6 +122,8 @@ def pdf_report(parametros, resultado, modelo=None):
         Paragraph('Cliente: <b>'+escape(str(parametros.get('cliente','Caso demostrativo')))
                   +'</b> | Distribuidora de referencia: <b>'+escape(str(parametros.get('distribuidora','ENSA')))
                   +'</b>',styles['GCNormal']),
+        Paragraph('Equipo desarrollador',styles['GCSection']),
+        Paragraph('Raúl Atencio · Emelda Herrera · Ariadna Arjona',styles['GCNormal']),
         Paragraph(f'Historial ficticio: {first} a {last} · Escenario: '+
                   escape(str(resultado.get('escenario','Base'))),styles['GCSmall']),
         Paragraph(f"Energía de 24 meses: {resultado['consumo_24m']:,.0f} kWh · "
