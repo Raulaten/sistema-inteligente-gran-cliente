@@ -355,6 +355,19 @@ elif seccion=='IA y Pronósticos':
 elif seccion=='Informe Final':
     if errors:advertencias()
     else:
+        st.markdown("#### Equipo desarrollador")
+
+        with st.container(border=True):
+            col1, col2, col3 = st.columns(3)
+
+            with col1:
+                st.markdown("**Raúl Atencio**")
+
+            with col2:
+                st.markdown("**Emelda Herrera**")
+
+            with col3:
+                st.markdown("**Ariadna Arjona**")
         cols=st.columns(3)
         cols[0].metric('Costo regulado',moneda(calc['anual']['regulado']))
         cols[1].metric('Costo Gran Cliente',moneda(calc['anual']['gc']))
